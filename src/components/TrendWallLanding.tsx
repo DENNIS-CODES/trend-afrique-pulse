@@ -132,7 +132,7 @@ function Navbar() {
         <span className="font-editorial text-xl tracking-tight text-foreground">
           TrendWall
           <span className="ml-1.5 text-[10px] font-sans font-normal text-primary/70 tracking-wider uppercase">
-            by FAYDAfrica
+            by dennis@FAYDAfrica
           </span>
         </span>
 
