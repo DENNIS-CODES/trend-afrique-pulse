@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { countryTrends } from "@/lib/trendwall-data";
 import {
   motion,
@@ -30,9 +31,20 @@ import {
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-const prefersReduced = () =>
-  typeof window !== "undefined" &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function usePrefersReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onChange = () => setReduced(!!mq.matches);
+    onChange();
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  }, []);
+
+  return reduced;
+}
 
 /* ─── Fade-up wrapper ────────────────────────────────────── */
 function FadeUp({
@@ -44,7 +56,7 @@ function FadeUp({
   delay?: number;
   className?: string;
 }) {
-  const reduced = prefersReduced();
+  const reduced = usePrefersReducedMotion();
   return (
     <motion.div
       initial={reduced ? false : { opacity: 0, y: 28 }}
@@ -68,7 +80,8 @@ function LetterReveal({
   className?: string;
   delay?: number;
 }) {
-  if (prefersReduced()) return <span className={className}>{text}</span>;
+  const reduced = usePrefersReducedMotion();
+  if (reduced) return <span className={className}>{text}</span>;
   return (
     <span className={`inline-flex flex-wrap ${className}`} aria-label={text}>
       {text.split("").map((char, i) => (
@@ -91,6 +104,7 @@ function LetterReveal({
 function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const reduced = usePrefersReducedMotion();
 
   useEffect(() => {
     const h = () => setScrolled(window.scrollY > 40);
@@ -105,7 +119,7 @@ function Navbar() {
 
   return (
     <motion.nav
-      initial={prefersReduced() ? undefined : { y: -80, opacity: 0 }}
+      initial={reduced ? undefined : { y: -80, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.8, ease: EASE }}
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
@@ -176,23 +190,28 @@ function Navbar() {
 /* ─── Hero ───────────────────────────────────────────────── */
 function Hero() {
   const ref = useRef<HTMLElement>(null);
-  const reduced = prefersReduced();
+  const reduced = usePrefersReducedMotion();
+
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start start", "end start"],
   });
+
   const imageY = useTransform(
     scrollYProgress,
     [0, 1],
-    reduced ? ["0%", "0%"] : ["0%", "20%"]
+    reduced ? ["0%", "0%"] : ["0%", "20%"],
   );
+
   const headlineY = useTransform(
     scrollYProgress,
     [0, 1],
-    reduced ? ["0%", "0%"] : ["0%", "12%"]
+    reduced ? ["0%", "0%"] : ["0%", "12%"],
   );
+
   const scrollTo = (id: string) =>
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+
   const t = (delay = 0): Transition => ({ duration: 0.8, delay, ease: EASE });
 
   return (
@@ -204,7 +223,6 @@ function Hero() {
       <div className="absolute inset-0 bg-gradient-spotlight pointer-events-none" />
 
       <div className="container mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-10 items-center py-20">
-        {/* Left */}
         <motion.div style={{ y: headlineY }} className="relative z-10">
           <motion.div
             initial={reduced ? false : { opacity: 0, y: 20 }}
@@ -281,7 +299,6 @@ function Hero() {
           </motion.div>
         </motion.div>
 
-        {/* Right — visual collage */}
         <motion.div
           style={{ y: imageY }}
           initial={reduced ? false : { opacity: 0, x: 60 }}
@@ -289,46 +306,56 @@ function Hero() {
           transition={{ duration: 1.1, delay: 0.4, ease: EASE }}
           className="relative h-[520px] lg:h-[640px]"
         >
-          {/* Main image — real African fashion editorial */}
           <div className="absolute top-0 right-0 w-[76%] h-[68%] rounded-3xl overflow-hidden shadow-tile border border-foreground/8">
-            <img
+            <Image
               src="https://images.pexels.com/photos/5112013/pexels-photo-5112013.jpeg?auto=compress&cs=tinysrgb&w=900"
               alt="Trending African fashion editorial"
-              className="w-full h-full object-cover"
+              fill
+              priority
+              sizes="(min-width: 1024px) 40vw, 80vw"
+              className="object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-background/60 via-transparent to-transparent" />
           </div>
 
-          {/* Bottom-left image — Nairobi street style */}
           <div className="absolute bottom-0 left-0 w-[50%] h-[53%] rounded-3xl overflow-hidden shadow-tile border border-foreground/8 animate-float">
-            <img
+            <Image
               src="https://images.pexels.com/photos/1317712/pexels-photo-1317712.jpeg?auto=compress&cs=tinysrgb&w=900"
               alt="Street style Nairobi"
-              className="w-full h-full object-cover"
+              fill
+              priority
+              sizes="(min-width: 1024px) 24vw, 50vw"
+              className="object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-background/50 via-transparent to-transparent" />
           </div>
 
-          {/* Hero video — real Pexels fashion clip */}
           <div className="absolute bottom-[24%] right-[5%] w-[38%] aspect-video rounded-2xl overflow-hidden border border-foreground/10 shadow-tile glass flex items-center justify-center">
             <video
               autoPlay
               muted
               loop
               playsInline
+              preload="metadata"
               className="w-full h-full object-cover opacity-75"
-              poster="https://images.pexels.com/photos/2170387/pexels-photo-2170387.jpeg"
+              poster="https://images.pexels.com/photos/2170387/pexels-photo-2170387.jpeg?auto=compress&cs=tinysrgb&w=900"
             >
-              <source src="https://videos.pexels.com/video-files/6984700/6984700-uhd_2560_1440_25fps.mp4" type="video/mp4" />
+              <source
+                src="https://videos.pexels.com/video-files/6984700/6984700-uhd_2560_1440_25fps.mp4"
+                type="video/mp4"
+              />
             </video>
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="w-10 h-10 rounded-full bg-primary/90 flex items-center justify-center shadow-glow">
-                <Play size={13} className="text-primary-foreground ml-0.5" fill="currentColor" />
+                <Play
+                  size={13}
+                  className="text-primary-foreground ml-0.5"
+                  fill="currentColor"
+                />
               </div>
             </div>
           </div>
 
-          {/* Floating card */}
           <motion.div
             animate={reduced ? {} : { y: [0, -7, 0] }}
             transition={{ repeat: Infinity, duration: 4.5, ease: "easeInOut" }}
@@ -341,14 +368,20 @@ function Hero() {
             </p>
           </motion.div>
 
-          {/* Like count badge */}
           <motion.div
             animate={reduced ? {} : { y: [0, -5, 0] }}
-            transition={{ repeat: Infinity, duration: 5.5, ease: "easeInOut", delay: 1 }}
+            transition={{
+              repeat: Infinity,
+              duration: 5.5,
+              ease: "easeInOut",
+              delay: 1,
+            }}
             className="absolute top-[55%] left-[38%] glass border border-accent/20 rounded-full px-3 py-1.5 shadow-tile flex items-center gap-1.5"
           >
             <Heart size={11} className="text-accent" fill="currentColor" />
-            <span className="text-xs font-mono text-foreground/80">2.4K rising</span>
+            <span className="text-xs font-mono text-foreground/80">
+              2.4K rising
+            </span>
           </motion.div>
         </motion.div>
       </div>
@@ -368,12 +401,13 @@ function Hero() {
 
 /* ─── Insight Section ────────────────────────────────────── */
 function InsightSection() {
-  const reduced = prefersReduced();
-
-  const statements = [
-    { text: "Trends don't rise in isolation.", accent: false },
-    { text: "They rise when people respond.", accent: true },
-  ];
+  const statements = useMemo(
+    () => [
+      { text: "Trends don't rise in isolation.", accent: false },
+      { text: "They rise when people respond.", accent: true },
+    ],
+    [],
+  );
 
   return (
     <section
@@ -399,7 +433,8 @@ function InsightSection() {
           </FadeUp>
           <FadeUp delay={0.8}>
             <p className="text-muted-foreground text-sm mt-8 max-w-sm mx-auto leading-relaxed">
-              TrendWall turns collective response into directional intelligence — country by country.
+              TrendWall turns collective response into directional intelligence
+              — country by country.
             </p>
           </FadeUp>
         </div>
@@ -410,23 +445,31 @@ function InsightSection() {
 
 /* ─── Trust Strip ────────────────────────────────────────── */
 function TrustStrip() {
-  const badges = [
-    "Real demand signals",
-    "Curated by experts",
-    "Africa-first trends",
-    "Photos + short video",
-    "Category + region",
-    "Built for designers",
-  ];
+  const badges = useMemo(
+    () => [
+      "Real demand signals",
+      "Curated by experts",
+      "Africa-first trends",
+      "Photos + short video",
+      "Category + region",
+      "Built for designers",
+    ],
+    [],
+  );
 
   return (
-    <section id="trust" className="py-10 border-y border-foreground/6 section-anchor">
+    <section
+      id="trust"
+      className="py-10 border-y border-foreground/6 section-anchor"
+    >
       <div className="container mx-auto px-6">
         <div className="flex flex-wrap justify-center gap-3">
           {badges.map((badge, i) => (
             <motion.span
               key={badge}
-              initial={prefersReduced() ? false : { opacity: 0, scale: 0.9 }}
+              initial={
+                usePrefersReducedMotion() ? false : { opacity: 0, scale: 0.9 }
+              }
               whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true }}
               transition={{ duration: 0.4, delay: i * 0.07 }}
@@ -474,19 +517,25 @@ function MosaicTile({
   rowSpan: number;
 }) {
   const [hovered, setHovered] = useState(false);
-  const reduced = prefersReduced();
+  const reduced = usePrefersReducedMotion();
 
-  const statusStyles = {
-    Rising: "bg-primary/20 text-primary border-primary/30",
-    Peaking: "bg-accent/20 text-accent border-accent/30",
-    Cooling: "bg-muted text-muted-foreground border-foreground/10",
-  };
+  const statusStyles = useMemo(
+    () => ({
+      Rising: "bg-primary/20 text-primary border-primary/30",
+      Peaking: "bg-accent/20 text-accent border-accent/30",
+      Cooling: "bg-muted text-muted-foreground border-foreground/10",
+    }),
+    [],
+  );
 
-  const statusIcons = {
-    Rising: <TrendingUp size={9} />,
-    Peaking: <Sparkles size={9} />,
-    Cooling: <ChevronDown size={9} />,
-  };
+  const statusIcons = useMemo(
+    () => ({
+      Rising: <TrendingUp size={9} />,
+      Peaking: <Sparkles size={9} />,
+      Cooling: <ChevronDown size={9} />,
+    }),
+    [],
+  );
 
   return (
     <motion.div
@@ -502,8 +551,7 @@ function MosaicTile({
         gridRow: `span ${rowSpan}`,
         minHeight: rowSpan > 1 ? "320px" : "200px",
         transition: "box-shadow 0.35s ease, transform 0.35s ease",
-        transform:
-          hovered && !reduced ? "translateY(-5px)" : "translateY(0)",
+        transform: hovered && !reduced ? "translateY(-5px)" : "translateY(0)",
         boxShadow:
           hovered && !reduced
             ? "0 20px 56px -10px hsla(0,0%,0%,0.75), 0 4px 16px -2px hsla(44,93%,63%,0.18)"
@@ -511,12 +559,13 @@ function MosaicTile({
       }}
     >
       {item.type === "image" ? (
-        <img
+        <Image
           src={item.src}
           alt={item.alt}
-          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 absolute inset-0"
+          fill
+          sizes="(min-width: 1024px) 25vw, (min-width: 640px) 45vw, 92vw"
+          className="object-cover transition-transform duration-700 group-hover:scale-105"
           loading="lazy"
-          style={{ position: "absolute", width: "100%", height: "100%" }}
         />
       ) : (
         <div className="absolute inset-0">
@@ -525,6 +574,7 @@ function MosaicTile({
             muted
             loop
             playsInline
+            preload="metadata"
             poster={item.poster}
             className="w-full h-full object-cover"
           >
@@ -551,10 +601,8 @@ function MosaicTile({
         </div>
       )}
 
-      {/* Gradient overlay */}
       <div className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/25 to-transparent" />
 
-      {/* Top badges */}
       <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
         <span
           className={`text-[9px] font-medium px-2 py-0.5 rounded-full border ${
@@ -568,23 +616,28 @@ function MosaicTile({
         </span>
       </div>
 
-      {/* Bottom info */}
       <div className="absolute bottom-0 left-0 right-0 p-4">
         <div className="flex items-end justify-between gap-2">
           <div>
-            <p className="text-[10px] text-foreground/45 mb-0.5">{item.category}</p>
-            <p className="text-sm font-medium text-foreground leading-tight">{item.region}</p>
+            <p className="text-[10px] text-foreground/45 mb-0.5">
+              {item.category}
+            </p>
+            <p className="text-sm font-medium text-foreground leading-tight">
+              {item.region}
+            </p>
           </div>
           <div className="flex flex-col items-end gap-1.5">
             <span
-              className={`flex items-center gap-1 text-[9px] font-medium px-2 py-1 rounded-full border ${statusStyles[item.trendStatus]}`}
+              className={`flex items-center gap-1 text-[9px] font-medium px-2 py-1 rounded-full border ${
+                statusStyles[item.trendStatus]
+              }`}
             >
               {statusIcons[item.trendStatus]}
               {item.trendStatus}
             </span>
           </div>
         </div>
-        {/* Likes overlay on hover */}
+
         <AnimatePresence>
           {hovered && (
             <motion.div
@@ -594,7 +647,9 @@ function MosaicTile({
               className="flex items-center gap-1.5 mt-2"
             >
               <Heart size={11} className="text-accent" fill="currentColor" />
-              <span className="text-xs font-mono text-accent">{item.likes} likes</span>
+              <span className="text-xs font-mono text-accent">
+                {item.likes} likes
+              </span>
             </motion.div>
           )}
         </AnimatePresence>
@@ -606,19 +661,156 @@ function MosaicTile({
 /* ─── Mosaic Wall ────────────────────────────────────────── */
 function MosaicWall() {
   const items: TileItem[] = [
-    // ── Real Pexels African fashion images & Pexels videos ──────────────────
-    { id: "1",  type: "image", src: "https://images.pexels.com/photos/7122397/pexels-photo-7122397.jpeg?auto=compress&cs=tinysrgb&w=800", alt: "Ankara editorial — Lagos", category: "Ankara Modern", region: "Lagos", country: "Nigeria", trendStatus: "Rising", likes: "12.4K", platform: "Instagram" },
-    { id: "2",  type: "image", src: "https://images.pexels.com/photos/6191906/pexels-photo-6191906.jpeg?auto=compress&cs=tinysrgb&w=800", alt: "Street Luxe — Nairobi", category: "Street Luxe", region: "Nairobi", country: "Kenya", trendStatus: "Peaking", likes: "8.7K", platform: "TikTok" },
-    { id: "3",  type: "image", src: "https://images.pexels.com/photos/15390201/pexels-photo-15390201.jpeg?auto=compress&cs=tinysrgb&w=800", alt: "Bridal — Accra", category: "Bridal", region: "Accra", country: "Ghana", trendStatus: "Rising", likes: "19.2K", platform: "Pinterest" },
-    { id: "4",  type: "video", src: "https://www.pexels.com/video/a-group-of-people-celebrating-kwanzaa-together-6193409", poster: "https://images.pexels.com/photos/3819517/pexels-photo-3819517.jpeg?auto=compress&cs=tinysrgb&w=800", alt: "Afro-Minimal — Johannesburg", category: "Afro-Minimal", region: "Johannesburg", country: "S. Africa", trendStatus: "Peaking", likes: "34.1K", platform: "Shorts" },
-    { id: "5",  type: "image", src: "https://images.pexels.com/photos/17627680/pexels-photo-17627680.jpeg?auto=compress&cs=tinysrgb&w=800", alt: "Menswear — Kigali", category: "Menswear Tailoring", region: "Kigali", country: "Rwanda", trendStatus: "Rising", likes: "6.3K", platform: "Instagram" },
-    { id: "6",  type: "image", src: "https://images.pexels.com/photos/2232981/pexels-photo-2232981.jpeg?auto=compress&cs=tinysrgb&w=800", alt: "Accessories — Lagos", category: "Accessories", region: "Lagos", country: "Nigeria", trendStatus: "Peaking", likes: "9.8K", platform: "TikTok" },
-    { id: "7",  type: "image", src: "https://images.pexels.com/photos/6192554/pexels-photo-6192554.jpeg?auto=compress&cs=tinysrgb&w=800", alt: "Afro-Minimal — Nairobi", category: "Afro-Minimal", region: "Nairobi", country: "Kenya", trendStatus: "Cooling", likes: "3.1K", platform: "Pinterest" },
-    { id: "8",  type: "video", src: "https://www.pexels.com/video/a-couple-dancing-in-celebration-of-kwanzaa-6193113", poster: "https://images.pexels.com/photos/2584269/pexels-photo-2584269.jpeg?auto=compress&cs=tinysrgb&w=800", alt: "Street Luxe — Accra", category: "Street Luxe", region: "Accra", country: "Ghana", trendStatus: "Rising", likes: "21.7K", platform: "Shorts" },
-    { id: "9",  type: "image", src: "https://images.pexels.com/photos/3768911/pexels-photo-3768911.jpeg?auto=compress&cs=tinysrgb&w=800", alt: "Ankara — Addis Ababa", category: "Ankara Modern", region: "Addis Ababa", country: "Ethiopia", trendStatus: "Peaking", likes: "7.5K", platform: "Instagram" },
-    { id: "10", type: "image", src: "https://images.pexels.com/photos/3819517/pexels-photo-3819517.jpeg?auto=compress&cs=tinysrgb&w=800", alt: "Bridal — Johannesburg", category: "Bridal", region: "Johannesburg", country: "S. Africa", trendStatus: "Peaking", likes: "11.0K", platform: "Pinterest" },
-    { id: "11", type: "image", src: "https://images.pexels.com/photos/1375849/pexels-photo-1375849.jpeg?auto=compress&cs=tinysrgb&w=800", alt: "Menswear — Johannesburg", category: "Menswear Tailoring", region: "Johannesburg", country: "S. Africa", trendStatus: "Peaking", likes: "5.2K", platform: "TikTok" },
-    { id: "12", type: "video", src: "https://images.pexels.com/photos/9439696/pexels-photo-9439696.jpeg", poster: "https://images.pexels.com/photos/3622561/pexels-photo-3622561.jpeg?auto=compress&cs=tinysrgb&w=800", alt: "Accessories — Lagos", category: "Accessories", region: "Lagos", country: "Nigeria", trendStatus: "Rising", likes: "28.6K", platform: "Shorts" },
+    {
+      id: "1",
+      type: "image",
+      src: "https://images.pexels.com/photos/7122397/pexels-photo-7122397.jpeg?auto=compress&cs=tinysrgb&w=800",
+      alt: "Ankara editorial — Lagos",
+      category: "Ankara Modern",
+      region: "Lagos",
+      country: "Nigeria",
+      trendStatus: "Rising",
+      likes: "12.4K",
+      platform: "Instagram",
+    },
+    {
+      id: "2",
+      type: "image",
+      src: "https://images.pexels.com/photos/6191906/pexels-photo-6191906.jpeg?auto=compress&cs=tinysrgb&w=800",
+      alt: "Street Luxe — Nairobi",
+      category: "Street Luxe",
+      region: "Nairobi",
+      country: "Kenya",
+      trendStatus: "Peaking",
+      likes: "8.7K",
+      platform: "TikTok",
+    },
+    {
+      id: "3",
+      type: "image",
+      src: "https://images.pexels.com/photos/15390201/pexels-photo-15390201.jpeg?auto=compress&cs=tinysrgb&w=800",
+      alt: "Bridal — Accra",
+      category: "Bridal",
+      region: "Accra",
+      country: "Ghana",
+      trendStatus: "Rising",
+      likes: "19.2K",
+      platform: "Pinterest",
+    },
+    {
+      id: "4",
+      type: "video",
+      src: "https://videos.pexels.com/video-files/6984700/6984700-uhd_2560_1440_25fps.mp4",
+      poster:
+        "https://images.pexels.com/photos/3819517/pexels-photo-3819517.jpeg?auto=compress&cs=tinysrgb&w=800",
+      alt: "Afro-Minimal — Johannesburg",
+      category: "Afro-Minimal",
+      region: "Johannesburg",
+      country: "S. Africa",
+      trendStatus: "Peaking",
+      likes: "34.1K",
+      platform: "Shorts",
+    },
+    {
+      id: "5",
+      type: "image",
+      src: "https://images.pexels.com/photos/17627680/pexels-photo-17627680.jpeg?auto=compress&cs=tinysrgb&w=800",
+      alt: "Menswear — Kigali",
+      category: "Menswear Tailoring",
+      region: "Kigali",
+      country: "Rwanda",
+      trendStatus: "Rising",
+      likes: "6.3K",
+      platform: "Instagram",
+    },
+    {
+      id: "6",
+      type: "image",
+      src: "https://images.pexels.com/photos/2232981/pexels-photo-2232981.jpeg?auto=compress&cs=tinysrgb&w=800",
+      alt: "Accessories — Lagos",
+      category: "Accessories",
+      region: "Lagos",
+      country: "Nigeria",
+      trendStatus: "Peaking",
+      likes: "9.8K",
+      platform: "TikTok",
+    },
+    {
+      id: "7",
+      type: "image",
+      src: "https://images.pexels.com/photos/6192554/pexels-photo-6192554.jpeg?auto=compress&cs=tinysrgb&w=800",
+      alt: "Afro-Minimal — Nairobi",
+      category: "Afro-Minimal",
+      region: "Nairobi",
+      country: "Kenya",
+      trendStatus: "Cooling",
+      likes: "3.1K",
+      platform: "Pinterest",
+    },
+    {
+      id: "8",
+      type: "video",
+      src: "https://videos.pexels.com/video-files/5699934/5699934-uhd_2560_1440_25fps.mp4",
+      poster:
+        "https://images.pexels.com/photos/2584269/pexels-photo-2584269.jpeg?auto=compress&cs=tinysrgb&w=800",
+      alt: "Street Luxe — Accra",
+      category: "Street Luxe",
+      region: "Accra",
+      country: "Ghana",
+      trendStatus: "Rising",
+      likes: "21.7K",
+      platform: "Shorts",
+    },
+    {
+      id: "9",
+      type: "image",
+      src: "https://images.pexels.com/photos/3768911/pexels-photo-3768911.jpeg?auto=compress&cs=tinysrgb&w=800",
+      alt: "Ankara — Addis Ababa",
+      category: "Ankara Modern",
+      region: "Addis Ababa",
+      country: "Ethiopia",
+      trendStatus: "Peaking",
+      likes: "7.5K",
+      platform: "Instagram",
+    },
+    {
+      id: "10",
+      type: "image",
+      src: "https://images.pexels.com/photos/3819517/pexels-photo-3819517.jpeg?auto=compress&cs=tinysrgb&w=800",
+      alt: "Bridal — Johannesburg",
+      category: "Bridal",
+      region: "Johannesburg",
+      country: "S. Africa",
+      trendStatus: "Peaking",
+      likes: "11.0K",
+      platform: "Pinterest",
+    },
+    {
+      id: "11",
+      type: "image",
+      src: "https://images.pexels.com/photos/1375849/pexels-photo-1375849.jpeg?auto=compress&cs=tinysrgb&w=800",
+      alt: "Menswear — Johannesburg",
+      category: "Menswear Tailoring",
+      region: "Johannesburg",
+      country: "S. Africa",
+      trendStatus: "Peaking",
+      likes: "5.2K",
+      platform: "TikTok",
+    },
+    {
+      id: "12",
+      type: "video",
+      src: "https://videos.pexels.com/video-files/4763824/4763824-uhd_2560_1440_25fps.mp4",
+      poster:
+        "https://images.pexels.com/photos/3622561/pexels-photo-3622561.jpeg?auto=compress&cs=tinysrgb&w=800",
+      alt: "Accessories — Lagos",
+      category: "Accessories",
+      region: "Lagos",
+      country: "Nigeria",
+      trendStatus: "Rising",
+      likes: "28.6K",
+      platform: "Shorts",
+    },
   ];
 
   const colSpans = [4, 3, 5, 4, 4, 4, 4, 4, 3, 5, 4, 4];
@@ -674,7 +866,7 @@ function MosaicWall() {
 function CountryDiscovery() {
   const [active, setActive] = useState(0);
   const [videoHovered, setVideoHovered] = useState(false);
-  const reduced = prefersReduced();
+  const reduced = usePrefersReducedMotion();
   const activeCountry = countryTrends[active];
 
   return (
@@ -683,7 +875,6 @@ function CountryDiscovery() {
         <div className="editorial-line mb-20" />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
-          {/* Left text + selector */}
           <div>
             <FadeUp>
               <p className="text-xs text-primary font-medium tracking-widest uppercase mb-4">
@@ -699,11 +890,12 @@ function CountryDiscovery() {
             </FadeUp>
             <FadeUp delay={0.2}>
               <p className="text-muted-foreground text-sm leading-relaxed max-w-sm mb-10">
-                Local trends surface first. Select a country below to get a live sneak peek of what's dominating — from street style to bridal, region by region.
+                Local trends surface first. Select a country below to get a live
+                sneak peek of what's dominating — from street style to bridal,
+                region by region.
               </p>
             </FadeUp>
 
-            {/* Country pills */}
             <FadeUp delay={0.3}>
               <div className="flex flex-wrap gap-2 mb-10">
                 {countryTrends.map((c, i) => (
@@ -722,7 +914,6 @@ function CountryDiscovery() {
               </div>
             </FadeUp>
 
-            {/* Trend momentum bars */}
             <FadeUp delay={0.4}>
               <AnimatePresence mode="wait">
                 <motion.div
@@ -736,30 +927,44 @@ function CountryDiscovery() {
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
                       <Globe size={13} className="text-primary" />
-                      <span className="text-xs text-primary font-medium">{activeCountry.city}</span>
+                      <span className="text-xs text-primary font-medium">
+                        {activeCountry.city}
+                      </span>
                     </div>
                     <span className="text-xs font-mono bg-primary/10 text-primary border border-primary/20 px-2.5 py-1 rounded-full">
                       {activeCountry.momentum} this week
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground mb-1">Hottest category</p>
-                  <p className="font-editorial text-xl text-foreground mb-4">{activeCountry.hot}</p>
+                  <p className="text-xs text-muted-foreground mb-1">
+                    Hottest category
+                  </p>
+                  <p className="font-editorial text-xl text-foreground mb-4">
+                    {activeCountry.hot}
+                  </p>
                   <div className="space-y-2.5">
                     {["Mon", "Wed", "Fri", "Today"].map((day, i) => {
                       const widths = [45, 62, 78, 95];
                       return (
                         <div key={day} className="flex items-center gap-3">
-                          <span className="text-[10px] text-muted-foreground w-10 shrink-0">{day}</span>
+                          <span className="text-[10px] text-muted-foreground w-10 shrink-0">
+                            {day}
+                          </span>
                           <div className="flex-1 h-1 bg-foreground/8 rounded-full overflow-hidden">
                             <motion.div
                               key={activeCountry.country + day}
                               initial={{ width: 0 }}
                               animate={{ width: `${widths[i]}%` }}
-                              transition={{ duration: 0.7, delay: i * 0.08, ease: EASE }}
+                              transition={{
+                                duration: 0.7,
+                                delay: i * 0.08,
+                                ease: EASE,
+                              }}
                               className="h-full bg-primary rounded-full"
                             />
                           </div>
-                          <span className="text-[10px] font-mono text-muted-foreground w-8 text-right">{widths[i]}%</span>
+                          <span className="text-[10px] font-mono text-muted-foreground w-8 text-right">
+                            {widths[i]}%
+                          </span>
                         </div>
                       );
                     })}
@@ -769,7 +974,6 @@ function CountryDiscovery() {
             </FadeUp>
           </div>
 
-          {/* Right — sneak preview of trending images + top video */}
           <div className="relative">
             <AnimatePresence mode="wait">
               <motion.div
@@ -779,7 +983,6 @@ function CountryDiscovery() {
                 exit={{ opacity: 0, x: -24 }}
                 transition={{ duration: 0.55, ease: EASE }}
               >
-                {/* Sneak-preview label */}
                 <div className="flex items-center gap-2 mb-4">
                   <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
                   <p className="text-xs text-primary font-medium tracking-wide uppercase">
@@ -787,20 +990,25 @@ function CountryDiscovery() {
                   </p>
                 </div>
 
-                {/* 3 trending image thumbnails */}
                 <div className="grid grid-cols-3 gap-2 mb-3">
                   {activeCountry.previewImages.map((src, i) => (
                     <motion.div
                       key={src}
                       initial={reduced ? false : { opacity: 0, y: 16 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.5, delay: i * 0.1, ease: EASE }}
+                      transition={{
+                        duration: 0.5,
+                        delay: i * 0.1,
+                        ease: EASE,
+                      }}
                       className="relative aspect-[3/4] rounded-2xl overflow-hidden border border-foreground/8 shadow-tile group cursor-pointer"
                     >
-                      <img
+                      <Image
                         src={src}
                         alt={`${activeCountry.country} trending look ${i + 1}`}
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        fill
+                        sizes="(min-width: 1024px) 12vw, 28vw"
+                        className="object-cover transition-transform duration-700 group-hover:scale-105"
                         loading="lazy"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent" />
@@ -820,7 +1028,6 @@ function CountryDiscovery() {
                   ))}
                 </div>
 
-                {/* Top video for the country */}
                 <motion.div
                   initial={reduced ? false : { opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -836,6 +1043,7 @@ function CountryDiscovery() {
                     muted
                     loop
                     playsInline
+                    preload="metadata"
                     poster={activeCountry.topVideoPoster}
                     className="w-full h-full object-cover"
                   >
@@ -843,11 +1051,14 @@ function CountryDiscovery() {
                   </video>
                   <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-background/10 to-transparent" />
 
-                  {/* Video overlay info */}
                   <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between">
                     <div>
-                      <p className="text-[10px] text-foreground/50 mb-0.5">{activeCountry.topVideoCategory}</p>
-                      <p className="text-sm font-medium text-foreground">{activeCountry.city} • Top Clip</p>
+                      <p className="text-[10px] text-foreground/50 mb-0.5">
+                        {activeCountry.topVideoCategory}
+                      </p>
+                      <p className="text-sm font-medium text-foreground">
+                        {activeCountry.city} • Top Clip
+                      </p>
                     </div>
                     <AnimatePresence>
                       {videoHovered && (
@@ -857,13 +1068,16 @@ function CountryDiscovery() {
                           exit={{ opacity: 0, scale: 0.8 }}
                           className="w-9 h-9 rounded-full bg-primary/90 flex items-center justify-center shadow-glow"
                         >
-                          <Play size={12} className="text-primary-foreground ml-0.5" fill="currentColor" />
+                          <Play
+                            size={12}
+                            className="text-primary-foreground ml-0.5"
+                            fill="currentColor"
+                          />
                         </motion.div>
                       )}
                     </AnimatePresence>
                   </div>
 
-                  {/* Live badge */}
                   <div className="absolute top-3 right-3">
                     <span className="flex items-center gap-1.5 text-[9px] bg-background/70 backdrop-blur-sm border border-foreground/10 text-foreground/70 px-2 py-1 rounded-full">
                       <span className="w-1 h-1 rounded-full bg-primary animate-pulse" />
@@ -874,11 +1088,11 @@ function CountryDiscovery() {
               </motion.div>
             </AnimatePresence>
 
-            {/* Decorative accent */}
             <div
               className="absolute -inset-4 rounded-3xl -z-10 opacity-20"
               style={{
-                background: "radial-gradient(ellipse 80% 80% at 50% 50%, hsl(var(--primary) / 0.3), transparent)",
+                background:
+                  "radial-gradient(ellipse 80% 80% at 50% 50%, hsl(var(--primary) / 0.3), transparent)",
               }}
             />
           </div>
@@ -892,19 +1106,21 @@ function CountryDiscovery() {
 
 /* ─── Likes as Signal ────────────────────────────────────── */
 function LikesAsSignal() {
-  const reduced = prefersReduced();
+  const reduced = usePrefersReducedMotion();
 
-  const cards = [
-    { label: "Cooling", likes: "1.2K", y: 40, scale: 0.9, opacity: 0.4 },
-    { label: "Peaking", likes: "8.7K", y: 20, scale: 0.95, opacity: 0.7 },
-    { label: "Rising ↑", likes: "24.3K", y: 0, scale: 1, opacity: 1 },
-  ];
+  const cards = useMemo(
+    () => [
+      { label: "Cooling", likes: "1.2K", y: 40, scale: 0.9, opacity: 0.4 },
+      { label: "Peaking", likes: "8.7K", y: 20, scale: 0.95, opacity: 0.7 },
+      { label: "Rising ↑", likes: "24.3K", y: 0, scale: 1, opacity: 1 },
+    ],
+    [],
+  );
 
   return (
     <section id="signal" className="py-24 section-anchor">
       <div className="container mx-auto px-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          {/* Left — rising cards visual */}
           <FadeUp className="order-2 lg:order-1">
             <div className="relative h-72 flex items-end justify-center">
               {cards.map((card, i) => (
@@ -934,14 +1150,16 @@ function LikesAsSignal() {
                   }}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-muted-foreground">Ankara Modern</span>
+                    <span className="text-xs text-muted-foreground">
+                      Ankara Modern
+                    </span>
                     <span
                       className={`text-[10px] font-medium px-2 py-0.5 rounded-full border ${
                         i === 2
                           ? "bg-primary/20 text-primary border-primary/30"
                           : i === 1
-                          ? "bg-accent/20 text-accent border-accent/30"
-                          : "bg-muted text-muted-foreground border-foreground/10"
+                            ? "bg-accent/20 text-accent border-accent/30"
+                            : "bg-muted text-muted-foreground border-foreground/10"
                       }`}
                     >
                       {card.label}
@@ -950,7 +1168,9 @@ function LikesAsSignal() {
                   <div className="flex items-center gap-1.5 mt-3">
                     <Heart
                       size={11}
-                      className={i === 2 ? "text-primary" : "text-muted-foreground"}
+                      className={
+                        i === 2 ? "text-primary" : "text-muted-foreground"
+                      }
                       fill={i === 2 ? "currentColor" : "none"}
                     />
                     <span className="text-sm font-mono font-medium text-foreground">
@@ -962,7 +1182,6 @@ function LikesAsSignal() {
             </div>
           </FadeUp>
 
-          {/* Right — text */}
           <div className="order-1 lg:order-2">
             <FadeUp>
               <p className="text-xs text-primary font-medium tracking-widest uppercase mb-4">
@@ -978,17 +1197,31 @@ function LikesAsSignal() {
             </FadeUp>
             <FadeUp delay={0.2}>
               <p className="text-muted-foreground text-sm leading-relaxed max-w-sm mb-8">
-                Every like moves a trend. Not as vanity — as signal. The more people respond, the higher it rises. The wall reorders itself. The best ideas float to the top.
+                Every like moves a trend. Not as vanity — as signal. The more
+                people respond, the higher it rises. The wall reorders itself.
+                The best ideas float to the top.
               </p>
             </FadeUp>
             <FadeUp delay={0.3}>
               <div className="flex flex-col gap-3">
                 {[
-                  { icon: <TrendingUp size={14} />, text: "More likes → higher on the wall" },
-                  { icon: <Globe size={14} />, text: "Country-filtered momentum" },
-                  { icon: <Star size={14} />, text: "Top = strongest collective signal" },
+                  {
+                    icon: <TrendingUp size={14} />,
+                    text: "More likes → higher on the wall",
+                  },
+                  {
+                    icon: <Globe size={14} />,
+                    text: "Country-filtered momentum",
+                  },
+                  {
+                    icon: <Star size={14} />,
+                    text: "Top = strongest collective signal",
+                  },
                 ].map((item) => (
-                  <div key={item.text} className="flex items-center gap-3 text-sm text-muted-foreground">
+                  <div
+                    key={item.text}
+                    className="flex items-center gap-3 text-sm text-muted-foreground"
+                  >
                     <span className="text-primary">{item.icon}</span>
                     {item.text}
                   </div>
@@ -1014,7 +1247,9 @@ function LikesVisual() {
           <div className="h-full w-full bg-accent/50 rounded-full" />
         </div>
       </div>
-      <div className="text-muted-foreground text-lg font-light self-center">≠</div>
+      <div className="text-muted-foreground text-lg font-light self-center">
+        ≠
+      </div>
       <div className="glass border border-primary/20 rounded-2xl p-5 flex-1 text-center shadow-glow">
         <TrendingUp size={22} className="text-primary mx-auto mb-2" />
         <p className="text-2xl font-bold text-primary">312</p>
@@ -1028,21 +1263,36 @@ function LikesVisual() {
 }
 
 function CultureVisual() {
-  const tags = ["Nairobi ↑", "Lagos ↑", "Accra • Peaking", "Kigali →", "Jo'burg ↑", "Addis →"];
-  const reduced = prefersReduced();
+  const tags = [
+    "Nairobi ↑",
+    "Lagos ↑",
+    "Accra • Peaking",
+    "Kigali →",
+    "Jo'burg ↑",
+    "Addis →",
+  ];
+  const reduced = usePrefersReducedMotion();
+
   return (
     <div className="w-full h-full p-8 flex items-center justify-center">
       <div className="relative w-full max-w-sm h-64">
-        <img
-          src="https://images.unsplash.com/photo-1531844251246-9a1bfacd21f2?w=900&q=80"
+        <Image
+          src="https://images.pexels.com/photos/15456011/pexels-photo-15456011.jpeg?w=900&q=80"
           alt="Cultural diversity"
-          className="w-full h-full object-cover rounded-3xl opacity-25"
+          fill
+          sizes="(min-width: 1024px) 26vw, 80vw"
+          className="object-cover rounded-3xl opacity-25"
+          loading="lazy"
         />
         {tags.map((tag, i) => (
           <motion.span
             key={tag}
             animate={reduced ? {} : { y: [0, -4 + (i % 3), 0] }}
-            transition={{ repeat: Infinity, duration: 3.5 + i * 0.4, delay: i * 0.25 }}
+            transition={{
+              repeat: Infinity,
+              duration: 3.5 + i * 0.4,
+              delay: i * 0.25,
+            }}
             className="absolute text-xs font-mono bg-background/80 border border-foreground/15 px-3 py-1.5 rounded-full text-foreground/80 glass"
             style={{
               top: `${8 + (i % 3) * 28}%`,
@@ -1059,7 +1309,7 @@ function CultureVisual() {
 }
 
 function ConfidenceVisual() {
-  const reduced = prefersReduced();
+  const reduced = usePrefersReducedMotion();
   return (
     <div className="w-full h-full p-8 flex items-center justify-center">
       <div className="relative w-full max-w-xs">
@@ -1078,7 +1328,9 @@ function ConfidenceVisual() {
             }}
           >
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-muted-foreground">Ankara Modern</span>
+              <span className="text-xs text-muted-foreground">
+                Ankara Modern
+              </span>
               <span className="text-xs text-primary font-medium bg-primary/10 px-2 py-0.5 rounded-full">
                 {i === 0 ? "Rising" : "Peaking"}
               </span>
@@ -1113,7 +1365,7 @@ function StorySection({
   visual: string;
   reverse?: boolean;
 }) {
-  const reduced = prefersReduced();
+  const reduced = usePrefersReducedMotion();
   const visuals: Record<string, React.ReactNode> = {
     likes: <LikesVisual />,
     culture: <CultureVisual />,
@@ -1148,7 +1400,7 @@ function StorySection({
         whileInView={{ opacity: 1, x: 0 }}
         viewport={{ once: true, margin: "-80px" }}
         transition={{ duration: 0.8, delay: 0.15, ease: EASE }}
-        className="h-[340px] rounded-3xl overflow-hidden border border-foreground/8 glass"
+        className="h-[340px] rounded-3xl overflow-hidden border border-foreground/8 glass relative"
         style={{ boxShadow: "0 4px 24px -4px hsla(0,0%,0%,0.6)" }}
       >
         {visuals[visual]}
@@ -1159,26 +1411,29 @@ function StorySection({
 
 /* ─── Why It Matters ─────────────────────────────────────── */
 function WhyItMatters() {
-  const beats = [
-    {
-      tag: "01 — The Problem",
-      heading: "Likes aren't demand.",
-      body: "Thousands of likes don't move a single unit. TrendWall maps collective response — not applause.",
-      visual: "likes",
-    },
-    {
-      tag: "02 — The Insight",
-      heading: "Local culture drives what sells.",
-      body: "Fashion in Africa isn't monolithic. Lagos, Nairobi, Accra — each market pulses differently. We track all of it.",
-      visual: "culture",
-    },
-    {
-      tag: "03 — The Result",
-      heading: "Design with clarity. Produce with confidence.",
-      body: "When you know what's rising and what's fading, every design decision becomes sharper and every production run leaner.",
-      visual: "confidence",
-    },
-  ];
+  const beats = useMemo(
+    () => [
+      {
+        tag: "01 — The Problem",
+        heading: "Likes aren't demand.",
+        body: "Thousands of likes don't move a single unit. TrendWall maps collective response — not applause.",
+        visual: "likes",
+      },
+      {
+        tag: "02 — The Insight",
+        heading: "Local culture drives what sells.",
+        body: "Fashion in Africa isn't monolithic. Lagos, Nairobi, Accra — each market pulses differently. We track all of it.",
+        visual: "culture",
+      },
+      {
+        tag: "03 — The Result",
+        heading: "Design with clarity. Produce with confidence.",
+        body: "When you know what's rising and what's fading, every design decision becomes sharper and every production run leaner.",
+        visual: "confidence",
+      },
+    ],
+    [],
+  );
 
   return (
     <section id="why" className="py-16 section-anchor">
@@ -1190,7 +1445,7 @@ function WhyItMatters() {
           </p>
         </FadeUp>
         {beats.map((beat, i) => (
-          <StorySection key={beat.visual} {...beat} reverse={i % 2 !== 0} />
+          <StorySection key={beat.tag} {...beat} reverse={i % 2 !== 0} />
         ))}
         <div className="editorial-line mt-20" />
       </div>
@@ -1200,33 +1455,74 @@ function WhyItMatters() {
 
 /* ─── Feature Grid ───────────────────────────────────────── */
 function FeatureGrid() {
-  const reduced = prefersReduced();
-  const features = [
-    { Icon: Layers, title: "Category Filtering", desc: "Filter by Ankara, Bridal, Street Luxe, Menswear and more.", accent: "yellow" },
-    { Icon: MapPin, title: "Region Momentum", desc: "Track what's rising in Lagos, Nairobi, Accra and beyond.", accent: "green" },
-    { Icon: Grid2x2, title: "Photo + Video Rhythm", desc: "A mosaic of real looks and short clips — no algorithm fluff.", accent: "pink" },
-    { Icon: ShieldCheck, title: "Expert Curation", desc: "Designers and stylists vet every piece for quality and relevance.", accent: "yellow" },
-    { Icon: Users, title: "Community Signals", desc: "Real saves, shares and demand signals from inside the industry.", accent: "green" },
-    { Icon: Newspaper, title: "Weekly Trend Digest", desc: "A curated briefing every week — signal over noise.", accent: "pink" },
-  ];
+  const reduced = usePrefersReducedMotion();
+  const features = useMemo(
+    () => [
+      {
+        Icon: Layers,
+        title: "Category Filtering",
+        desc: "Filter by Ankara, Bridal, Street Luxe, Menswear and more.",
+        accent: "yellow",
+      },
+      {
+        Icon: MapPin,
+        title: "Region Momentum",
+        desc: "Track what's rising in Lagos, Nairobi, Accra and beyond.",
+        accent: "green",
+      },
+      {
+        Icon: Grid2x2,
+        title: "Photo + Video Rhythm",
+        desc: "A mosaic of real looks and short clips — no algorithm fluff.",
+        accent: "pink",
+      },
+      {
+        Icon: ShieldCheck,
+        title: "Expert Curation",
+        desc: "Designers and stylists vet every piece for quality and relevance.",
+        accent: "yellow",
+      },
+      {
+        Icon: Users,
+        title: "Community Signals",
+        desc: "Real saves, shares and demand signals from inside the industry.",
+        accent: "green",
+      },
+      {
+        Icon: Newspaper,
+        title: "Weekly Trend Digest",
+        desc: "A curated briefing every week — signal over noise.",
+        accent: "pink",
+      },
+    ],
+    [],
+  );
 
-  const accentStyles: Record<string, { border: string; icon: string; dot: string }> = {
-    yellow: {
-      border: "border-primary/20 hover:border-primary/50 hover:shadow-glow",
-      icon: "bg-primary/10 text-primary",
-      dot: "bg-primary",
-    },
-    green: {
-      border: "border-secondary/40 hover:border-[hsl(var(--tw-green-bright))/60]",
-      icon: "bg-secondary/40 text-foreground/70",
-      dot: "bg-[hsl(158,60%,35%)]",
-    },
-    pink: {
-      border: "border-accent/20 hover:border-accent/50 hover:shadow-glow-pink",
-      icon: "bg-accent/10 text-accent",
-      dot: "bg-accent",
-    },
-  };
+  const accentStyles: Record<
+    string,
+    { border: string; icon: string; dot: string }
+  > = useMemo(
+    () => ({
+      yellow: {
+        border: "border-primary/20 hover:border-primary/50 hover:shadow-glow",
+        icon: "bg-primary/10 text-primary",
+        dot: "bg-primary",
+      },
+      green: {
+        border:
+          "border-secondary/40 hover:border-[hsl(var(--tw-green-bright))/60]",
+        icon: "bg-secondary/40 text-foreground/70",
+        dot: "bg-[hsl(158,60%,35%)]",
+      },
+      pink: {
+        border:
+          "border-accent/20 hover:border-accent/50 hover:shadow-glow-pink",
+        icon: "bg-accent/10 text-accent",
+        dot: "bg-accent",
+      },
+    }),
+    [],
+  );
 
   return (
     <section id="features" className="py-24 section-anchor">
@@ -1256,11 +1552,17 @@ function FeatureGrid() {
                 transition={{ duration: 0.6, delay: i * 0.08 }}
                 className={`group glass rounded-3xl p-7 border transition-all duration-300 hover:-translate-y-1 ${styles.border}`}
               >
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-5 ${styles.icon}`}>
+                <div
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center mb-5 ${styles.icon}`}
+                >
                   <f.Icon size={18} />
                 </div>
-                <h4 className="text-sm font-semibold text-foreground mb-2">{f.title}</h4>
-                <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
+                <h4 className="text-sm font-semibold text-foreground mb-2">
+                  {f.title}
+                </h4>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {f.desc}
+                </p>
               </motion.div>
             );
           })}
@@ -1272,21 +1574,41 @@ function FeatureGrid() {
 
 /* ─── Creator Hub Teaser ─────────────────────────────────── */
 function CreatorHub() {
-  const tabs = ["What's New", "Promoted"];
+  const tabs = useMemo(() => ["What's New", "Promoted"], []);
   const [active, setActive] = useState(0);
-  const reduced = prefersReduced();
+  const reduced = usePrefersReducedMotion();
 
-  const cards = [
-    { img: "https://images.pexels.com/photos/19578020/pexels-photo-19578020.jpeg?w=400&q=80", name: "Zara O.", location: "Lagos", category: "Ankara Modern", likes: "3.2K" },
-    { img: "https://images.pexels.com/photos/9439696/pexels-photo-9439696.jpeg?w=400&q=80", name: "Amara K.", location: "Nairobi", category: "Street Luxe", likes: "1.8K" },
-    { img: "https://images.pexels.com/photos/29887049/pexels-photo-29887049.jpeg?w=400&q=80", name: "Yemi A.", location: "Accra", category: "Bridal", likes: "5.6K" },
-  ];
+  const cards = useMemo(
+    () => [
+      {
+        img: "https://images.pexels.com/photos/19578020/pexels-photo-19578020.jpeg?w=400&q=80",
+        name: "Zara O.",
+        location: "Lagos",
+        category: "Ankara Modern",
+        likes: "3.2K",
+      },
+      {
+        img: "https://images.pexels.com/photos/9439696/pexels-photo-9439696.jpeg?w=400&q=80",
+        name: "Amara K.",
+        location: "Nairobi",
+        category: "Street Luxe",
+        likes: "1.8K",
+      },
+      {
+        img: "https://images.pexels.com/photos/29887049/pexels-photo-29887049.jpeg?w=400&q=80",
+        name: "Yemi A.",
+        location: "Accra",
+        category: "Bridal",
+        likes: "5.6K",
+      },
+    ],
+    [],
+  );
 
   return (
     <section id="creators" className="py-24 section-anchor">
       <div className="container mx-auto px-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
-          {/* Left text */}
           <div>
             <FadeUp>
               <p className="text-xs text-primary font-medium tracking-widest uppercase mb-4">
@@ -1302,13 +1624,17 @@ function CreatorHub() {
             </FadeUp>
             <FadeUp delay={0.2}>
               <p className="text-muted-foreground text-sm leading-relaxed max-w-sm mb-10">
-                TrendWall isn't a feed. It's a curated signal from Africa's most attuned creators, stylists, and designers — not an algorithm.
+                TrendWall isn't a feed. It's a curated signal from Africa's most
+                attuned creators, stylists, and designers — not an algorithm.
               </p>
             </FadeUp>
             <FadeUp delay={0.3}>
               <div className="flex gap-2">
                 {["Curation, not noise.", "Taste, not traffic."].map((pill) => (
-                  <span key={pill} className="text-xs border border-foreground/15 text-muted-foreground px-3 py-1.5 rounded-full">
+                  <span
+                    key={pill}
+                    className="text-xs border border-foreground/15 text-muted-foreground px-3 py-1.5 rounded-full"
+                  >
                     {pill}
                   </span>
                 ))}
@@ -1316,10 +1642,8 @@ function CreatorHub() {
             </FadeUp>
           </div>
 
-          {/* Right — tabbed cards mock */}
           <FadeUp delay={0.2}>
             <div className="glass border border-foreground/10 rounded-3xl p-6 shadow-tile">
-              {/* Tabs */}
               <div className="flex gap-1 mb-6 bg-foreground/5 rounded-full p-1 w-fit">
                 {tabs.map((tab, i) => (
                   <button
@@ -1336,7 +1660,6 @@ function CreatorHub() {
                 ))}
               </div>
 
-              {/* Cards */}
               <div className="flex flex-col gap-3">
                 {cards.map((card, i) => (
                   <motion.div
@@ -1347,16 +1670,33 @@ function CreatorHub() {
                     transition={{ delay: i * 0.1, duration: 0.5 }}
                     className="flex items-center gap-4 p-3 rounded-2xl hover:bg-foreground/4 transition-colors group/card"
                   >
-                    <div className="w-12 h-12 rounded-2xl overflow-hidden border border-foreground/10 shrink-0">
-                      <img src={card.img} alt={card.name} className="w-full h-full object-cover" />
+                    <div className="w-12 h-12 rounded-2xl overflow-hidden border border-foreground/10 shrink-0 relative">
+                      <Image
+                        src={card.img}
+                        alt={card.name}
+                        fill
+                        sizes="48px"
+                        className="object-cover"
+                        loading="lazy"
+                      />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">{card.name}</p>
-                      <p className="text-xs text-muted-foreground">{card.location} · {card.category}</p>
+                      <p className="text-sm font-medium text-foreground truncate">
+                        {card.name}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {card.location} · {card.category}
+                      </p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
-                      <Heart size={11} className="text-accent" fill="currentColor" />
-                      <span className="text-xs font-mono text-muted-foreground">{card.likes}</span>
+                      <Heart
+                        size={11}
+                        className="text-accent"
+                        fill="currentColor"
+                      />
+                      <span className="text-xs font-mono text-muted-foreground">
+                        {card.likes}
+                      </span>
                     </div>
                   </motion.div>
                 ))}
@@ -1365,7 +1705,9 @@ function CreatorHub() {
               <div className="mt-5 pt-4 border-t border-foreground/6 text-center">
                 <span className="text-xs text-muted-foreground">
                   Curated by{" "}
-                  <span className="text-foreground font-medium">FAYDAfrica</span>
+                  <span className="text-foreground font-medium">
+                    FAYDAfrica
+                  </span>
                 </span>
               </div>
             </div>
@@ -1380,7 +1722,6 @@ function CreatorHub() {
 function CTASection() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
-  const reduced = prefersReduced();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1485,7 +1826,9 @@ function Footer() {
             © {new Date().getFullYear()}
           </span>
           <span className="text-foreground/20 text-xs">·</span>
-          <span className="text-xs text-muted-foreground">Part of FAYDAfrica</span>
+          <span className="text-xs text-muted-foreground">
+            Part of FAYDAfrica
+          </span>
         </div>
         <div className="flex gap-6">
           {[
