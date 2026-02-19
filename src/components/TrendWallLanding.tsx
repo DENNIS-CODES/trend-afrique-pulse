@@ -1277,9 +1277,9 @@ function CreatorHub() {
   const reduced = prefersReduced();
 
   const cards = [
-    { img: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=400&q=80", name: "Zara O.", location: "Lagos", category: "Ankara Modern", likes: "3.2K" },
-    { img: "https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?w=400&q=80", name: "Amara K.", location: "Nairobi", category: "Street Luxe", likes: "1.8K" },
-    { img: "https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?w=400&q=80", name: "Yemi A.", location: "Accra", category: "Bridal", likes: "5.6K" },
+    { img: "https://images.pexels.com/photos/19578020/pexels-photo-19578020.jpeg?w=400&q=80", name: "Zara O.", location: "Lagos", category: "Ankara Modern", likes: "3.2K" },
+    { img: "https://images.pexels.com/photos/9439696/pexels-photo-9439696.jpeg?w=400&q=80", name: "Amara K.", location: "Nairobi", category: "Street Luxe", likes: "1.8K" },
+    { img: "https://images.pexels.com/photos/29887049/pexels-photo-29887049.jpeg?w=400&q=80", name: "Yemi A.", location: "Accra", category: "Bridal", likes: "5.6K" },
   ];
 
   return (

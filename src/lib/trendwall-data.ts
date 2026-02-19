@@ -377,9 +377,9 @@ export const countryTrends: CountryTrend[] = [
     hot: "Street Luxe",
     momentum: "+41%",
     previewImages: [
-      "https://images.pexels.com/photos/2220316/pexels-photo-2220316.jpeg?auto=compress&cs=tinysrgb&w=400",
-      "https://images.pexels.com/photos/1926769/pexels-photo-1926769.jpeg?auto=compress&cs=tinysrgb&w=400",
-      "https://images.pexels.com/photos/2584269/pexels-photo-2584269.jpeg?auto=compress&cs=tinysrgb&w=400",
+      "https://images.pexels.com/photos/8567128/pexels-photo-8567128.jpeg?auto=compress&cs=tinysrgb&w=400",
+      "https://images.pexels.com/photos/7584032/pexels-photo-7584032.jpeg?auto=compress&cs=tinysrgb&w=400",
+      "https://images.pexels.com/photos/15456011/pexels-photo-15456011.jpeg?auto=compress&cs=tinysrgb&w=400",
     ],
     topVideo: "https://videos.pexels.com/video-files/5699934/5699934-uhd_2560_1440_25fps.mp4",
     topVideoPoster: "https://images.pexels.com/photos/5699934/pexels-photo-5699934.jpeg?auto=compress&cs=tinysrgb&w=600",
