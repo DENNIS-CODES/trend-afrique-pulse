@@ -20,9 +20,7 @@ const nextConfig: NextConfig = {
   images: {
     // Only optimise images from hosts we use. A wildcard here turns the
     // optimiser into an open proxy that anyone can point at any URL.
-    remotePatterns: [
-      { protocol: "https", hostname: "images.pexels.com", pathname: "/photos/**" },
-    ],
+    remotePatterns: [{ protocol: "https", hostname: "images.pexels.com", pathname: "/photos/**" }],
     formats: ["image/avif", "image/webp"],
   },
   async headers() {
