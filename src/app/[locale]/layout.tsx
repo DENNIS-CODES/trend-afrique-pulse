@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Space_Grotesk } from "next/font/google";
+import { IBM_Plex_Sans_Arabic, Space_Grotesk } from "next/font/google";
 import { notFound } from "next/navigation";
 import { RevealObserver } from "@/components/reveal-observer";
 import { SiteFooter } from "@/components/site-footer";
@@ -13,6 +13,15 @@ const sans = Space_Grotesk({
   subsets: ["latin", "latin-ext"],
   variable: "--font-sans",
   display: "swap",
+});
+
+// Only Arabic pages use this, so don't make every page preload it.
+const arabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic"],
+  weight: ["400", "500", "600"],
+  variable: "--font-arabic",
+  display: "swap",
+  preload: false,
 });
 
 type Props = { params: Promise<{ locale: string }> };
@@ -58,7 +67,7 @@ export default async function LocaleLayout({ children, params }: Props & { child
   const dict = await getDictionary(locale);
 
   return (
-    <html lang={locale} dir={localeMeta[locale].dir} className={sans.variable}>
+    <html lang={locale} dir={localeMeta[locale].dir} className={`${sans.variable} ${arabic.variable}`}>
       <body className="font-sans">
         <noscript>
           {/* Without JS nothing would reveal, so show everything up front. */}

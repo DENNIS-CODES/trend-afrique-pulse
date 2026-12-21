@@ -46,6 +46,24 @@
   main:focus {
     outline: none;
   }
+
+  /* Arabic: its own typeface, no letter-spacing (it breaks joined letters),
+     and more line-height for the taller script. */
+  /* :lang() on the element itself, so Latin islands marked lang="en"
+     (like the brand name) keep their own typeface. */
+  body:lang(ar),
+  .font-editorial:lang(ar) {
+    font-family: var(--font-arabic), system-ui, sans-serif;
+  }
+
+  .font-editorial:lang(ar) {
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  :lang(ar) {
+    letter-spacing: 0 !important;
+  }
 }
 
 @layer components {

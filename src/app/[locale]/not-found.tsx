@@ -9,6 +9,8 @@ import { defaultLocale, isLocale, type Locale } from "@/i18n/config";
 // and keeps its own three strings to avoid shipping whole dictionaries.
 const copy: Record<Locale, { title: string; body: string; back: string }> = {
   en: { title: "Page not found", body: "This page doesn't exist or has moved.", back: "Back to TrendWall" },
+  fr: { title: "Page introuvable", body: "Cette page n'existe pas ou a été déplacée.", back: "Retour à TrendWall" },
+  ar: { title: "الصفحة غير موجودة", body: "هذه الصفحة غير موجودة أو تم نقلها.", back: "العودة إلى TrendWall" },
 };
 
 export default function NotFound() {

@@ -1,9 +1,11 @@
-export const locales = ["en"] as const;
+export const locales = ["en", "fr", "ar"] as const;
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = "en";
 
 export const localeMeta: Record<Locale, { label: string; short: string; dir: "ltr" | "rtl" }> = {
   en: { label: "English", short: "EN", dir: "ltr" },
+  fr: { label: "Français", short: "FR", dir: "ltr" },
+  ar: { label: "العربية", short: "ع", dir: "rtl" },
 };
 
 export function isLocale(value: string | undefined): value is Locale {
